@@ -345,7 +345,7 @@ html,body{touch-action:pan-x pan-y}
 </head>
 <body>
 <script>if(new URLSearchParams(location.search).get('edge')==='plain')document.documentElement.classList.add('plain-turn-edge');</script>
-<div id="msg">جارٍ التحميل…</div>
+<div id="msg">جارٍ التحميل… قد يستغرق أول فتح دقيقة على الجوال</div>
 <div id="pageTrack">
 <div id="page" hidden>
   <div class="clk"></div>
@@ -544,8 +544,11 @@ function applyLineFixes(){
 /* ---------- init ---------- */
 async function init(){
   try{
-    [Q,M,LAYOUT,NAMES]=await Promise.all(['quran.json','meanings.json','layout-qcf4.json','surah-names.json']
+    M={};
+    [Q,LAYOUT,NAMES]=await Promise.all(['quran.json','layout-qcf4.json','surah-names.json']
       .map(f=>fetch(f).then(r=>{if(!r.ok)throw new Error(f);return r.json()})));
+    /* ملف المعاني كبير: يُحمَّل في الخلفية بعد ظهور الصفحة (المعاني تظهر عند اكتماله) */
+    fetch('meanings.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{M=j}).catch(()=>{});
   }catch(e){$('msg').textContent='تعذّر تحميل: '+e.message;return}
   try{FMAP=await fetch('qcf4/fontmap.json').then(r=>r.json())}catch(e){}
   loadMy();
@@ -1452,7 +1455,12 @@ function openSettings(){
 /* ---------- العمل بدون إنترنت ----------
    زر واحد في الإعدادات يحفظ التطبيق كاملًا على الجهاز؛ يقدّمه sw.js من الجهاز، وإن وُجد إنترنت يجلب أحدث نسخة من الصفحة تلقائيًا */
 const OFF_CACHE='riwaa-offline-v1';
-if('serviceWorker' in navigator){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+if('serviceWorker' in navigator){addEventListener('load',()=>{
+  let on='0';try{on=localStorage.getItem('offlineOn')||'0'}catch(e){}
+  if(on==='1')navigator.serviceWorker.register('sw.js').catch(()=>{});
+  else navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});   // لا عامل خدمة قبل تحميل التطبيق
+})}
+const offFlag=v=>{try{localStorage.setItem('offlineOn',v)}catch(e){}};
 async function offState(){
   try{if(!('caches' in window))return{ok:false,n:0,t:0};
     const list=await fetch('offline-files.json').then(r=>r.json()).catch(()=>null);
@@ -1466,7 +1474,7 @@ async function offInit(){
   const st=await offState();
   if(st.ok){
     box.innerHTML='<b style="color:var(--acc)">تم التحميل ✓</b><button class="kbtn" style="margin:0" id="offDel">حذف التحميل</button>';
-    $('offDel').onclick=async()=>{try{await caches.delete(OFF_CACHE)}catch(e){}offInit();toast('تم حذف التحميل')};
+    $('offDel').onclick=async()=>{offFlag('0');try{await caches.delete(OFF_CACHE)}catch(e){}try{(await navigator.serviceWorker.getRegistrations()).forEach(r=>r.unregister())}catch(e){}offInit();toast('تم حذف التحميل')};
   }else{
     box.innerHTML='<button class="kbtn" style="margin:0" id="offGo">تحميل التطبيق'+(st.list&&st.list.size?' ('+AR(Math.round(st.list.size/1048576))+' ميجا)':'')+'</button><span id="offMsg" style="color:var(--muted);font-size:15px"></span>';
     if(st.n>0)$('offMsg').textContent='محمّل جزئيًا: '+AR(st.n)+' من '+AR(st.t)+' — اضغط لإكمال التحميل';
@@ -1495,7 +1503,7 @@ async function offDownload(){
     }
     await Promise.all(Array.from({length:5},worker));
     if(fail){toast('تعذّر تحميل '+AR(fail)+' ملف — اضغط «تحميل التطبيق» مرة أخرى');}
-    else toast('تم تحميل التطبيق ✓');
+    else{offFlag('1');try{await navigator.serviceWorker.register('sw.js')}catch(e){}toast('تم تحميل التطبيق ✓')}
   }catch(e){toast('تعذّر التحميل — تأكد من الاتصال بالإنترنت')}
   offBusy=false;offInit();
 }

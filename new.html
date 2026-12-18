@@ -7,8 +7,7 @@
 addEventListener('error',e=>log('ERR '+e.message+' @'+String(e.filename||'').split('/').pop()+':'+e.lineno));
 addEventListener('unhandledrejection',e=>log('REJ '+(e.reason&&(e.reason.message||e.reason))));
 const st=()=>{let o='';try{o+='Q:'+!!Q+' M:'+!!M+' LAYOUT:'+(LAYOUT&&LAYOUT.length)+' FMAP:'+Object.keys(FMAP).length+' fonts:'+[...document.fonts].map(f=>f.family+'='+f.status).join(',')}catch(e){o+='state?'+e.message}return o};
-setTimeout(()=>{if(!document.querySelector('#lines .line'))log('بعد ١٢ ثانية لا توجد أسطر | '+st())},12000);
-setTimeout(()=>{if(!document.querySelector('#lines .line'))log('بعد ٣٠ ثانية لا توجد أسطر | '+st())},30000);
+setTimeout(()=>{if(!document.querySelector('#lines .line'))log('بعد ٦٠ ثانية لا توجد أسطر | '+st())},60000);
 })();
 </script>
 
@@ -19,7 +18,7 @@ setTimeout(()=>{if(!document.querySelector('#lines .line'))log('بعد ٣٠ ثا
 <meta name="color-scheme" content="light">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <title>رِواء</title>
 <meta name="apple-mobile-web-app-title" content="رِواء">
 <meta name="application-name" content="رِواء">

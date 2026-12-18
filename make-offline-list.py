@@ -5,7 +5,8 @@ import json,os,time
 root=os.path.dirname(os.path.abspath(__file__))
 files=['index.html','quran.json','meanings.json','layout-qcf4.json','surah-names.json','diffs.json','quarters.json','roots.json','my-tafsir.json','banner.png','riwaa-icon.png','uthmanic_hafs_v22.ttf','offline-files.json']
 if os.path.exists(os.path.join(root,'new.html')):files.insert(1,'new.html')
-for d in ('qcf4','mukhtasar'):
+files.append('qcf4/QPC1BSML.ttf')
+for d in ('qcf4p','mukhtasar'):
     for f in sorted(os.listdir(os.path.join(root,d))):files.append(d+'/'+f)
 for f in files:
     if f!='offline-files.json':assert os.path.exists(os.path.join(root,f)),f

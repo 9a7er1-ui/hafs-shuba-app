@@ -457,10 +457,10 @@ function loadFont(fam,url){
   loaded[fam]=f.load().then(x=>{document.fonts.add(x);readyFonts.add(fam);return x}).catch(e=>{delete loaded[fam];throw e});
   return loaded[fam];
 }
-/* خط مصحف المدينة (QCF4) كما في تطبيق «تبيان»: ٤٧ ملف خط محلي تغطي ٦٠٤ صفحة؛ تُحمَّل من مجلد qcf4 بجانب التطبيق */
+/* خط مصحف المدينة (QCF4) كما في تطبيق «تبيان»، مقسَّم إلى ملف صغير لكل صفحة (حروف تلك الصفحة فقط) ليظهر سريعًا */
 let FMAP={};
-const famOf=p=>FMAP[p]||('QCF4_Hafs_'+String(Math.ceil(p/13)).padStart(2,'0'));
-const pageFont=p=>loadFont(famOf(p),'qcf4/'+famOf(p)+'_W.woff2');
+const famOf=p=>'p'+p;
+const pageFont=p=>loadFont(famOf(p),'qcf4p/p'+String(p).padStart(3,'0')+'.woff2');
 
 /* ---------- helpers ---------- */
 const sname=s=>Q.surahs[s-1][0];
@@ -550,7 +550,6 @@ async function init(){
     /* ملف المعاني كبير: يُحمَّل في الخلفية بعد ظهور الصفحة (المعاني تظهر عند اكتماله) */
     fetch('meanings.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{M=j}).catch(()=>{});
   }catch(e){$('msg').textContent='تعذّر تحميل: '+e.message;return}
-  try{FMAP=await fetch('qcf4/fontmap.json').then(r=>r.json())}catch(e){}
   loadMy();
   try{const r=await fetch('diffs.json');if(r.ok)DIFFS=await r.json()}catch(e){}
   try{const r=await fetch('quarters.json');if(r.ok)QUARTERS=await r.json()}catch(e){}

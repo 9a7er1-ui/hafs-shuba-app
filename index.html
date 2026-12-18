@@ -413,8 +413,7 @@ html,body{touch-action:pan-x pan-y}
 <script>
 const FONT_BASE='https://raw.githubusercontent.com/zonetecde/mushaf-layout/refs/heads/v2/fonts/QPC2/';
 const TAF_BASE=['https://raw.githubusercontent.com/spa5k/tafsir_api/main/tafsir/','https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/'];
-const TAFSIRS=[['ar-tafsir-al-mukhtasar','المختصر'],['my','تفسيري'],['ar-tafsir-muyassar','التفسير الميسر'],['ar-tafseer-al-saddi','تفسير السعدي'],
-  ['ar-tafsir-ibn-kathir','تفسير ابن كثير'],['ar-tafsir-al-baghawi','تفسير البغوي'],['ar-tafsir-al-tabari','تفسير الطبري']];
+const TAFSIRS=[['ar-tafsir-al-mukhtasar','المختصر'],['my','تفسيري']];
 /* تفسيري: ملف my-tafsir.json بجانب التطبيق — يظهر خياره فقط في الآيات التي لها تفسير فيه */
 const MYI=TAFSIRS.findIndex(t=>t[0]==='my');let MYT=null,myLoading=null;
 function loadMy(){return myLoading||(myLoading=fetch('my-tafsir.json').then(r=>r.ok?r.json():null).then(j=>{MYT=j||{e:{},a:{}};return MYT}).catch(()=>{MYT={e:{},a:{}};return MYT}))}
@@ -435,6 +434,7 @@ let S=Object.assign({tafsir:0,tsize:19,night:false,diffs:true,mode:'bottom'},loa
 /* بعد نقل «تفسيري» إلى المرتبة الثانية: يبقى التفسير الافتراضي المحفوظ كما اختاره المستخدم */
 if(S.tord!==2){const OLD=['ar-tafsir-al-mukhtasar','ar-tafsir-muyassar','ar-tafseer-al-saddi','ar-tafsir-ibn-kathir','ar-tafsir-al-baghawi','ar-tafsir-al-tabari','my'];
   S.tafsir=Math.max(0,TAFSIRS.findIndex(t=>t[0]===OLD[S.tafsir]));S.tord=2;save('settings',S)}
+if(!TAFSIRS[S.tafsir])S.tafsir=0;
 let K=load('khatmas',{active:'hifz',hifz:{page:1,wird:1},tilawa:{page:1,wird:20},tafsir:{page:1,wird:2}});
 let BM=load('bookmarks',[]),HL=load('highlights',{}),NT=load('notes',{});
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',1700)}
@@ -447,7 +447,10 @@ function loadFont(fam,url){
   loaded[fam]=f.load().then(x=>{document.fonts.add(x);readyFonts.add(fam);return x}).catch(e=>{delete loaded[fam];throw e});
   return loaded[fam];
 }
-const pageFont=p=>loadFont('p'+p,FONT_BASE+'p'+String(p).padStart(3,'0')+'.woff2');
+/* خط مصحف المدينة (QCF4) كما في تطبيق «تبيان»: ٤٧ ملف خط محلي تغطي ٦٠٤ صفحة؛ تُحمَّل من مجلد qcf4 بجانب التطبيق */
+let FMAP={};
+const famOf=p=>FMAP[p]||('QCF4_Hafs_'+String(Math.ceil(p/13)).padStart(2,'0'));
+const pageFont=p=>loadFont(famOf(p),'qcf4/'+famOf(p)+'_W.woff2');
 
 /* ---------- helpers ---------- */
 const sname=s=>Q.surahs[s-1][0];
@@ -531,14 +534,15 @@ function applyLineFixes(){
 /* ---------- init ---------- */
 async function init(){
   try{
-    [Q,M,LAYOUT,NAMES]=await Promise.all(['quran.json','meanings.json','layout.json','surah-names.json']
+    [Q,M,LAYOUT,NAMES]=await Promise.all(['quran.json','meanings.json','layout-qcf4.json','surah-names.json']
       .map(f=>fetch(f).then(r=>{if(!r.ok)throw new Error(f);return r.json()})));
   }catch(e){$('msg').textContent='تعذّر تحميل: '+e.message;return}
+  try{FMAP=await fetch('qcf4/fontmap.json').then(r=>r.json())}catch(e){}
   loadMy();
   try{const r=await fetch('diffs.json');if(r.ok)DIFFS=await r.json()}catch(e){}
   try{const r=await fetch('quarters.json');if(r.ok)QUARTERS=await r.json()}catch(e){}
   try{document.fonts.load('20px "KFGQPC Hafs"').catch(()=>{})}catch(e){}
-  try{await loadFont('bsml',FONT_BASE.replace('QPC2/','QPC1/')+'QPC1BSML.ttf')}catch(e){}
+  try{await loadFont('bsml','qcf4/QPC1BSML.ttf')}catch(e){}
   applyLineFixes();
   LAYOUT.forEach((pg,i)=>{let last=null;pg.forEach(l=>{
     if(l.h&&!surahFirst[l.h])surahFirst[l.h]=i+1;
@@ -609,7 +613,7 @@ async function buildBanner(){
 }
 function renderPage(p){
   const box=$('lines');box.innerHTML='';
-  const fam='p'+p;let lastAyah=ayahOf(firstKey(p));
+  const fam=famOf(p);let lastAyah=ayahOf(firstKey(p));
   $('page').classList.toggle('odd',p%2===1);$('page').classList.toggle('even',p%2===0);
   LAYOUT[p-1].forEach(l=>{
     const div=document.createElement('div');
@@ -1036,9 +1040,13 @@ async function preAyah(slug,su,ay){
   if((j||ay)===1)v=stripHead(v).trim()||v;
   return{t:v,j:j&&j!==ay?j:0};
 }
+/* «المختصر» محفوظ داخل التطبيق: مجلد mukhtasar فيه ملف لكل سورة {رقم الآية: النص} */
+const mukFiles={};
+const mukSurah=su=>mukFiles[su]||(mukFiles[su]=fetch(`mukhtasar/${su}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{delete mukFiles[su];throw e}));
 async function fetchTafsir(slug,su,ay){
   if(slug==='my'){if(!MYT)await loadMy();const mk=myKey(su+':'+ay);return mk?quoteMarks(stripRefs(MYT.e[mk]||'')):''}
   const ck=slug+su+':'+ay;if(tafCache[ck]!=null)return splitCached(slug,ck,+su,+ay);
+  if(slug==='ar-tafsir-al-mukhtasar'){try{const m=await mukSurah(su);if(m&&m[ay]!=null){tafCache[ck]=parenToQuran(cleanTafsir(slug,m[ay]));return splitCached(slug,ck,+su,+ay)}}catch(e){}}
   if(PRE_DIR[slug]){try{const r=await preAyah(slug,+su,+ay);if(r){
     tafCache[ck]=parenToQuran(cleanTafsir(slug,r.t));PRE_J[ck]=r.j;return splitCached(slug,ck,+su,+ay)}}catch(e){}}
   for(const b of TAF_BASE){try{const r=await fetch(`${b}${slug}/${su}/${ay}.json`);if(r.ok){const j=await r.json();tafCache[ck]=parenToQuran(cleanTafsir(slug,j.text||''));return splitCached(slug,ck,+su,+ay)}}catch(e){}}
@@ -1065,7 +1073,7 @@ function stepTafsir(a,d){const n=nextAyah(a,d);if(!n)return;const p=Q.ayahPage[n
 /* ---------- library (full tafsir page) ---------- */
 let libAyah=null,menuSlug=null;
 function ayahGlyphHTML(a){
-  return (AYTOK[a]||[]).map(([g,p])=>`<span style="font-family:p${p}">${esc(g)}</span>`).join('\u200b');   // فاصل خفي يسمح بنزول الكلمات إلى السطر التالي
+  return (AYTOK[a]||[]).map(([g,p])=>`<span style="font-family:${famOf(p)}">${esc(g)}</span>`).join('\u200b');   // فاصل خفي يسمح بنزول الكلمات إلى السطر التالي
 }
 async function openLib(a){
   libAyah=a;closeAll(true);$('lib').classList.add('open');
@@ -1399,6 +1407,7 @@ function openSettings(){
     <div class="set"><label>اسحب للأسفل للبحث (مع الاتجاه الأفقي)</label><input type="checkbox" id="sPull" ${S.pull?'checked':''} style="width:auto"></div>
     <div class="set"><label>إظهار رمز الحزب داخل الصفحة</label><input type="checkbox" id="sHzin" ${S.hzin?'checked':''} style="width:auto"></div>
     <div class="set"><label>عدم قفل الشاشة عند استخدام التطبيق</label><input type="checkbox" id="sWake" ${S.wake!==false?'checked':''} style="width:auto"></div>
+    <div class="set" style="flex-wrap:wrap"><label>العمل بدون إنترنت</label><span id="offBox" style="display:flex;gap:.5em;align-items:center;flex-wrap:wrap"></span></div>
     <div class="set"><label>نسخ احتياطي</label><span style="display:flex;gap:.5em"><button class="kbtn" style="margin:0" onclick="backupData()">حفظ نسخة</button><button class="kbtn" style="margin:0" onclick="$('rfile').click()">استعادة</button><input type="file" id="rfile" accept=".json,application/json" style="display:none" onchange="restoreData(this)"></span></div>
     <div style="color:var(--muted);font-size:15px;line-height:1.8">• ضغطة سريعة على الكلمة: معناها (وفي ختمة التلاوة: ضغطة مطوّلة).<br>• ضغطة مطوّلة على الكلمة: خلاف شعبة.<br>• ضغطة على رمز الآية: تفسيرها.<br>• ضغطة مطوّلة على رمز الآية: صفحة التفاسير كاملة.</div>`);
   $('sMode').onchange=e=>{S.mode=e.target.value;save('settings',S)};
@@ -1425,7 +1434,60 @@ function openSettings(){
   $('sClock').onchange=e=>{S.clock=e.target.checked;save('settings',S);applySettings();relayPage()};
   $('sPull').onchange=e=>{S.pull=e.target.checked;save('settings',S)};
   $('sHzin').onchange=e=>{S.hzin=e.target.checked;save('settings',S);relayPage()};
+  offInit();
   $('sWake').onchange=e=>{S.wake=e.target.checked;save('settings',S);if(S.wake)keepAwake();else if(wakeLock){try{wakeLock.release()}catch(x){}wakeLock=null}};
+}
+
+
+/* ---------- العمل بدون إنترنت ----------
+   زر واحد في الإعدادات يحفظ التطبيق كاملًا على الجهاز؛ يقدّمه sw.js من الجهاز، وإن وُجد إنترنت يجلب أحدث نسخة من الصفحة تلقائيًا */
+const OFF_CACHE='riwaa-offline-v1';
+if('serviceWorker' in navigator){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+async function offState(){
+  try{if(!('caches' in window))return{ok:false,n:0,t:0};
+    const list=await fetch('offline-files.json').then(r=>r.json()).catch(()=>null);
+    const c=await caches.open(OFF_CACHE),ks=await c.keys();
+    return{ok:!!list&&ks.length>=list.files.length,n:ks.length,t:list?list.files.length:0,list}}
+  catch(e){return{ok:false,n:0,t:0}}
+}
+async function offInit(){
+  const box=$('offBox');if(!box)return;
+  if(!('caches' in window)||!('serviceWorker' in navigator)){box.textContent='غير مدعوم في هذا المتصفح';return}
+  const st=await offState();
+  if(st.ok){
+    box.innerHTML='<b style="color:var(--acc)">تم التحميل ✓</b><button class="kbtn" style="margin:0" id="offDel">حذف التحميل</button>';
+    $('offDel').onclick=async()=>{try{await caches.delete(OFF_CACHE)}catch(e){}offInit();toast('تم حذف التحميل')};
+  }else{
+    box.innerHTML='<button class="kbtn" style="margin:0" id="offGo">تحميل التطبيق'+(st.list&&st.list.size?' ('+AR(Math.round(st.list.size/1048576))+' ميجا)':'')+'</button><span id="offMsg" style="color:var(--muted);font-size:15px"></span>';
+    if(st.n>0)$('offMsg').textContent='محمّل جزئيًا: '+AR(st.n)+' من '+AR(st.t)+' — اضغط لإكمال التحميل';
+    $('offGo').onclick=offDownload;
+  }
+}
+let offBusy=false;
+async function offDownload(){
+  if(offBusy)return;offBusy=true;
+  const go=$('offGo'),msg=$('offMsg');if(go)go.disabled=true;
+  try{
+    const list=await fetch('offline-files.json',{cache:'no-store'}).then(r=>r.json());
+    try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}
+    const c=await caches.open(OFF_CACHE);
+    const have=new Set((await c.keys()).map(r=>new URL(r.url).pathname));
+    const base=new URL('.',location.href).pathname;
+    const files=list.files,total=files.length;let done=0,fail=0;
+    const show=()=>{if($('offMsg'))$('offMsg').textContent='جارٍ التحميل… '+AR(Math.round(done*100/total))+'٪ ('+AR(done)+' من '+AR(total)+')'};
+    done=files.filter(f=>have.has(base+f)).length;show();
+    const todo=files.filter(f=>!have.has(base+f));
+    let idx=0;
+    async function worker(){
+      while(idx<todo.length){const f=todo[idx++];
+        try{const r=await fetch(f,{cache:'reload'});if(!r.ok)throw 0;await c.put(f,r)}catch(e){fail++;}
+        done++;show();}
+    }
+    await Promise.all(Array.from({length:5},worker));
+    if(fail){toast('تعذّر تحميل '+AR(fail)+' ملف — اضغط «تحميل التطبيق» مرة أخرى');}
+    else toast('تم تحميل التطبيق ✓');
+  }catch(e){toast('تعذّر التحميل — تأكد من الاتصال بالإنترنت')}
+  offBusy=false;offInit();
 }
 
 /* ---------- overlays & bars ---------- */
@@ -1722,7 +1784,7 @@ function onTMove(e){
     const sp=isSpread(),step=sp?2:1,dir=dx>0?1:-1,to=cur+dir*step;if(to<1||to>604){sx=null;return}
     const want=sp&&to<604?[to,to+1]:[to],nb=[];
     /* السحب يحرّك صفحات مجهّزة فقط، حتى لا نعيد قياس الأسطر أثناء اللمس. */
-    if(want.some(n=>!readyFonts.has('p'+n)||!PRE[n])){
+    if(want.some(n=>!readyFonts.has(famOf(n))||!PRE[n])){
       want.forEach(n=>pageFont(n).catch(()=>{}));
       waitingForPage=true;
       return;

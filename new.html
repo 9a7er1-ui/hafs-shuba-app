@@ -1,6 +1,17 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script>
+/* تشخيص مؤقت: يعرض أي خطأ على الشاشة */
+(function(){const log=t=>{try{let d=document.getElementById('dbg');if(!d){d=document.createElement('div');d.id='dbg';d.style.cssText='position:fixed;top:40px;left:0;right:0;z-index:99999;background:#fff3cd;color:#000;font:13px/1.5 monospace;direction:ltr;text-align:left;padding:8px;white-space:pre-wrap;max-height:70vh;overflow:auto';(document.body||document.documentElement).appendChild(d)}d.textContent+=t+'\n'}catch(e){}};
+addEventListener('error',e=>log('ERR '+e.message+' @'+String(e.filename||'').split('/').pop()+':'+e.lineno));
+addEventListener('unhandledrejection',e=>log('REJ '+(e.reason&&(e.reason.message||e.reason))));
+const st=()=>{let o='';try{o+='Q:'+!!Q+' M:'+!!M+' LAYOUT:'+(LAYOUT&&LAYOUT.length)+' FMAP:'+Object.keys(FMAP).length+' fonts:'+[...document.fonts].map(f=>f.family+'='+f.status).join(',')}catch(e){o+='state?'+e.message}return o};
+setTimeout(()=>{if(!document.querySelector('#lines .line'))log('بعد ١٢ ثانية لا توجد أسطر | '+st())},12000);
+setTimeout(()=>{if(!document.querySelector('#lines .line'))log('بعد ٣٠ ثانية لا توجد أسطر | '+st())},30000);
+})();
+</script>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, maximum-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">

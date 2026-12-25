@@ -334,7 +334,10 @@ html,body{touch-action:pan-x pan-y}
 
 /* v: الشريطان شبه شفافين فلا يحجبان نص المصحف، والسفلي أنزل قليلًا */
 #top{background:color-mix(in srgb,var(--ui) 32%,transparent);border-bottom:0}
-#bot{background:color-mix(in srgb,var(--ui) 32%,transparent);border-top:0;padding-top:.3em;padding-bottom:max(.3em,calc(env(safe-area-inset-bottom,0) - 18px))}
+#bot{background:color-mix(in srgb,var(--ui) 32%,transparent);border-top:0;padding-top:.3em;padding-bottom:calc(env(safe-area-inset-bottom,0px) + .5em)}
+/* المسطرة تُسحب من التطبيق نفسه فلا ينسحب التطبيق معها */
+#bot,#bot *{touch-action:none}
+#bot .slw{padding:9px 0;margin:-9px 0}
 /* الوضع الليلي: لون التمييز فاتح ليبقى كل شيء واضحًا */
 body.night{--acc:#8fc39a;--acc2:#b9cf8e;--onacc:#13251a}
 :root{--onacc:#fff}
@@ -434,6 +437,7 @@ const hasMy=k=>!!myKey(k);
 const DIFF_NAMES={h:'حرف يخالف حفصًا',i:'إدغام كامل',m:'إمالة وصلًا ووقفًا',w:'إمالة وقفًا فقط',n:'إدغام ناقص بغنة'};
 const KH=[['hifz','ختمة الحفظ'],['tilawa','ختمة التلاوة'],['tafsir','ختمة التفسير']];
 const HLC=[['y','أصفر'],['g','أخضر'],['b','أزرق'],['p','وردي'],['o','برتقالي']];
+const unAR=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'');
 const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -559,11 +563,10 @@ async function init(){
   applySettings();
   try{$('hday').textContent=new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura',{day:'numeric'}).format(new Date())}catch(e){}
   $('msg').remove();$('page').hidden=false;
-  /* يفتح التطبيق على آخر صفحة وآخر ختمة كنت عليهما */
-  if(!K[K.active])K.active='hifz';
+  /* يفتح التطبيق دائمًا على ختمة الحفظ وآخر صفحة فيها */
+  K.active='hifz';save('khatmas',K);
   await document.fonts.ready;
-  const lp=load('lastPage',0);
-  show(lp||K[K.active].page||1);
+  show(K.hifz.page||load('lastPage',0)||1);
 }
 
 /* ---------- page ---------- */
@@ -1271,10 +1274,10 @@ function renderKhatma(L){
     d.innerHTML=`<h3>${name}<button class="mini">${K.active===id?'الحالية':'انتقل إليها'}</button></h3>
       <div class="meta">${id==='hifz'?'تُحفظ آخر صفحة تلقائيًا':'تُحفظ بزر «وصلتُ هنا»'} · وصلت إلى صفحة ${AR(k.page)} (${sname(surahOfPage(k.page))})</div>
       <div class="prog"><i style="width:${(k.page/604*100).toFixed(1)}%"></i></div>
-      <div class="meta">الورد اليومي: <input type="number" min="1" max="604" value="${k.wird}" style="width:5em;display:inline-block"> صفحة
+      <div class="meta">الورد اليومي: <input type="text" inputmode="numeric" value="${AR(k.wird)}" style="width:5em;display:inline-block"> صفحة
       <br>الختم المتوقع: ${left<=0?'تمّت الختمة، بارك الله فيك':hijri(Date.now()+days*864e5)+' (بعد '+AR(days)+' يومًا)'}</div>`;
     d.querySelector('button').onclick=()=>{K.active=id;tvMushaf=false;save('khatmas',K);closeAll();show(K[id].page||1)};
-    d.querySelector('input').onchange=e=>{k.wird=Math.max(1,+e.target.value||1);save('khatmas',K);renderDrawer()};
+    d.querySelector('input').onchange=e=>{k.wird=Math.min(604,Math.max(1,+unAR(e.target.value)||k.wird||1));save('khatmas',K);renderDrawer()};
     L.appendChild(d);
   });
   const r=document.createElement('button');r.className='mini';r.textContent='بدء ختمة جديدة للختمة الحالية';
@@ -1392,7 +1395,7 @@ function openSettings(){
       <option value="full" ${S.mode==='full'?'selected':''}>صفحة كاملة</option></select></div>
     <div class="set tvis"><label>التفاسير الظاهرة</label><div class="tchk">${TAFSIRS.map((t,i)=>`<label><input type="checkbox" data-s="${t[0]}" ${tafOn(i)?'checked':''}> ${t[1]}</label>`).join('')}</div></div>
     <div class="set"><label>التفسير الافتراضي</label><select id="sTaf">${TAFSIRS.map((t,i)=>i===MYI?'':`<option value="${i}" ${i==S.tafsir?'selected':''}>${t[1]}</option>`).join('')}</select></div>
-    <div class="set"><label>حجم خط المعاني والتفسير</label><select id="sSize">${[16,17,19,21,24,27].map(v=>`<option ${v==S.tsize?'selected':''}>${v}</option>`).join('')}</select></div>
+    <div class="set"><label>حجم خط المعاني والتفسير</label><select id="sSize">${[16,17,19,21,24,27].map(v=>`<option value="${v}" ${v==S.tsize?'selected':''}>${AR(v)}</option>`).join('')}</select></div>
     <div class="set"><label>لون الصفحة</label><select id="sPaper">${Object.entries(PAPERS).map(([k,v])=>`<option value="${k}" ${k===(S.paper||'def')?'selected':''}>${v[0]}</option>`).join('')}</select></div>
     <div class="set"><label>السمة (إطار اسم السورة)</label><select id="sTheme"><option value="green" ${S.theme!=='beige'?'selected':''}>أخضر</option><option value="beige" ${S.theme==='beige'?'selected':''}>بيج</option></select></div>
     <div class="set"><label>تصميم الصفحة</label><select id="sFill"><option value="0" ${!S.fill?'selected':''}>محاكاة المصحف</option><option value="1" ${S.fill?'selected':''}>ملء الشاشة</option></select></div>
@@ -1464,6 +1467,25 @@ sl.addEventListener('change',()=>{$('bubble').style.display='none';const p=+sl.v
 let sx=null,sy=null,st0=0,drag=null,waitingForPage=false,pendingTurn=null;
 /* الصفحتان المجاورتان تُجهَّزان مسبقًا (مرسومة كاملة) فلا يُرسم شيء أثناء السحب، فتبقى الحركة سلسة */
 let PRE={},PRERENDER=false;
+/* الشريطان: الضغط في أسفل الشاشة يفتحهما ولو كان الموضع على كلمة، والضغط على أي موضع من الصفحة وهما ظاهران يخفيهما.
+   الضغطة المطوّلة لا يشملها هذا، فالمعاني وفروق شعبة كما كانت */
+let barDown=0;
+document.addEventListener('pointerdown',()=>{barDown=Date.now()},true);
+$('pageTrack').addEventListener('click',e=>{
+  if(anyOpen()||Date.now()-barDown>430)return;
+  const open=$('bot').classList.contains('open')||$('top').classList.contains('open');
+  if(!open&&e.clientY<innerHeight-64)return;
+  e.stopPropagation();e.preventDefault();
+  $('top').classList.toggle('open',!open);$('bot').classList.toggle('open',!open);
+},true);
+/* سحب مسطرة الصفحات باللمس */
+(()=>{const w=document.querySelector('#bot .slw');let on=false;
+  const at=x=>{const r=w.getBoundingClientRect(),k=Math.max(0,Math.min(1,(x-r.left-23)/(r.width-46)));const v=1+Math.round((1-k)*603);if(v!==+sl.value){sl.value=v;sl.dispatchEvent(new Event('input'))}};
+  w.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;e.preventDefault();on=true;w._v=sl.value;at(e.touches[0].clientX)},{passive:false});
+  w.addEventListener('touchmove',e=>{e.preventDefault();if(on)at(e.touches[0].clientX)},{passive:false});
+  const end=e=>{if(!on)return;on=false;if(e.cancelable)e.preventDefault();if(e.type==='touchcancel'){sl.value=w._v;slTag(+sl.value);$('bubble').style.display='none'}else sl.dispatchEvent(new Event('change'))};
+  w.addEventListener('touchend',end,{passive:false});w.addEventListener('touchcancel',end,{passive:false});
+  $('bot').addEventListener('touchmove',e=>e.preventDefault(),{passive:false})})();
 function bindPageEl(el){if(el._pb)return;el._pb=1;el.addEventListener('click',toggleBars)}
 /* الصفحات المجاورة تبقى مرسومة في الشاشة خلف خلفية التطبيق (طبقة -1) فلا يُعاد رسمها عند بدء السحب،
    ولا تُنزع الصفحة الظاهرة من مكانها أثناء تجهيزها فلا يُعاد رسمها هي أيضًا */

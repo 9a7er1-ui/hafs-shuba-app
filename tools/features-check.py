@@ -18,7 +18,7 @@ for f in [x for x in('index.html','new.html') if os.path.exists(x)]:
     ok("w.addEventListener('touchmove'" in h and '#bot,#bot *{touch-action:none}' in h,n+'سحب المسطرة من التطبيق')
     ok('NSV_SRC' in h and 'wakeLock' in h,n+'عدم قفل الشاشة')
     ok('snapDraw' in h and 'sTspd' in h and 'makeBadge' in h,n+'التقليب بالصورة وسرعاته وعلامة الحزب')
-    ok('32%,transparent' in h and '#8fc39a' in h,n+'شفافية الشريطين ووضوح الليلي')
+    ok('#top{background:var(--ui);' in h and '#bot{background:color-mix(in srgb,var(--ui) 32%' in h and '#8fc39a' in h,n+'الرأس غير شفاف والشريط السفلي شبه شفاف ووضوح الليلي')
     ok(all(x in h for x in('backupData','restoreData','gesturestart','openDiff','loadRoots')),n+'النسخ الاحتياطي والفروق والبحث بالجذر ومنع التكبير')
 if os.path.exists('new.html'):
     h=open('new.html',encoding='utf8').read()

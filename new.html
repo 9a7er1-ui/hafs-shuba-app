@@ -344,9 +344,9 @@ body.night #srch .srt .bk{color:#1f1f1c}
 .qt.qh{font-family:"KFGQPC Hafs","Amiri Quran",Amiri,serif;font-size:1.25em;line-height:1.6}
 html,body{touch-action:pan-x pan-y}
 
-/* v: الشريطان شبه شفافين فلا يحجبان نص المصحف، والسفلي أنزل قليلًا */
-#top{background:color-mix(in srgb,var(--ui) 32%,transparent);border-bottom:0}
-#bot{background:color-mix(in srgb,var(--ui) 32%,transparent);border-top:0;padding-top:.3em;padding-bottom:calc(env(safe-area-inset-bottom,0px) + .5em)}
+/* الشريط السفلي شبه شفاف فلا يحجب نص المصحف، وهو قريب من الحافة */
+#top{background:var(--ui);border-bottom:1px solid var(--line);padding-bottom:0}   /* الرأس غير شفاف بطلبه (٢٥ ديسمبر) */
+#bot{background:color-mix(in srgb,var(--ui) 32%,transparent);border-top:0;padding-top:.3em;padding-bottom:max(.4em,calc(env(safe-area-inset-bottom,0px) - 8px))}
 /* المسطرة تُسحب من التطبيق نفسه فلا ينسحب التطبيق معها */
 #bot,#bot *{touch-action:none}
 #bot .slw{padding:9px 0;margin:-9px 0}

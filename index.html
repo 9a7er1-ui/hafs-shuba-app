@@ -16,7 +16,7 @@
 <style>
 :root{--paper:#FFF7F3;--edge:#7a9a88;--ink:#000;--muted:#6f8f7f;--sel:rgba(214,170,60,.35);--ui:#fdfaf4;--uitx:#222;--line:#e6e0d2;--acc:#3f6b3f;--acc2:#5f7a3a;
   --lib:#f2eeea;--card:#fcfaf6;--tlab:#9a8a73;--qv:#8b1f1f;--ref:#a09484;
-  --c-h:#b30000;--c-i:#9a009a;--c-m:#d96f00;--c-w:#005c00;--c-n:#0000b3;
+  --c-h:#C00000;--c-i:#B800B8;--c-m:#E07B00;--c-w:#006600;--c-n:#0000CC;
   --hl-y:rgba(255,214,0,.38);--hl-g:rgba(76,175,80,.30);--hl-b:rgba(66,133,244,.28);--hl-p:rgba(233,30,99,.25);--hl-o:rgba(255,152,0,.32);
   --sys:-apple-system,"SF Arabic","SF Pro Text",system-ui,"Segoe UI",Tahoma,sans-serif}
 body.night{--paper:#1c1c1a;--edge:#2b3a32;--ink:#e9e4d6;--muted:#9fb8a9;--ui:#262624;--uitx:#eee;--line:#3a3833;--lib:#1f1e1c;--card:#2a2926;--tlab:#b9a98f;--qv:#e08a7a;--ref:#9a8f80}
@@ -434,7 +434,7 @@ const MYI=TAFSIRS.findIndex(t=>t[0]==='my');let MYT=null,myLoading=null;
 function loadMy(){return myLoading||(myLoading=fetch('my-tafsir.json').then(r=>r.ok?r.json():null).then(j=>{MYT=j||{e:{},a:{}};return MYT}).catch(()=>{MYT={e:{},a:{}};return MYT}))}
 const myKey=k=>!MYT?null:(MYT.e[k]!=null?k:(MYT.a[k]||null));
 const hasMy=k=>!!myKey(k);
-const DIFF_NAMES={h:'حرف يخالف حفصًا',i:'إدغام كامل',m:'إمالة وصلًا ووقفًا',w:'إمالة وقفًا فقط',n:'إدغام ناقص بغنة'};
+const DIFF_NAMES={h:'الحرف المخالف لحفص',i:'إدغام كامل',m:'إمالة وصلًا ووقفًا',w:'إمالة وقفًا فقط',n:'إدغام ناقص بغنة'};
 const KH=[['hifz','ختمة الحفظ'],['tilawa','ختمة التلاوة'],['tafsir','ختمة التفسير']];
 const HLC=[['y','أصفر'],['g','أخضر'],['b','أزرق'],['p','وردي'],['o','برتقالي']];
 const unAR=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'');
@@ -865,14 +865,23 @@ function openMeaning(s,withDiff){
 }
 /* الألف الممدودة «آ» حرفًا واحدًا غير موجودة في خط حفص: تُعرض ألفًا وعليها علامة المد (العرض فقط) */
 const hafsW=t=>(t||'').replace(/\u0622/g,'\u0627\u0653');
+function paintDiff(str,map){
+const shades={"h": "C00000", "i": "B800B8", "m": "E07B00", "w": "006600", "n": "0000CC"};let n=-1,last='',out='';
+for(const ch of str){
+ const base=/[ء-غف-يٱ]/.test(ch);if(base)n++;
+ const c=/\s/.test(ch)?'':(map||{})[n]||'';
+ if(c!==last){if(last)out+='</span>';if(c)out+='<span style="color:#'+shades[c]+'">';last=c}
+ out+=ch.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+}
+return out+(last?'</span>':'')}
 function diffNode(keys){
   const f=document.createElement('div');const d=keys.map(k=>DIFFS[k]).find(Boolean);
   if(!d){f.textContent='لا خلاف بين حفص وشعبة في هذه الكلمة.';panel.shareText='';return f}
   f.style.textAlign='right';
   f.innerHTML=`<div class="shu" style="border-right:4px solid var(--c-${d.c})"><b style="color:var(--c-${d.c})">${DIFF_NAMES[d.c]}</b></div>
-    <div style="margin:.4em 0"><span class="k">حفص:</span> <span class="qt qh">${esc(hafsW(d.h))}</span>&nbsp;&nbsp; <span class="k">شعبة:</span> <span class="qt qh">${esc(hafsW(d.s))}</span></div>`+
-    d.d.map(t=>`<div>• ${esc(t)}</div>`).join('');
-  panel.shareText=`خلاف شعبة (${DIFF_NAMES[d.c]}): حفص «${d.h}» — شعبة «${d.s}»\n`+d.d.join('\n');
+    <div style="margin:.4em 0;display:flex;flex-wrap:wrap;gap:0 1em;background:#fdfaf4;color:#000;border-radius:10px;padding:.25em .45em"><span><span class="k" style="color:#3f6b3f">حفص:</span> <span class="qt qh" style="color:#000">${esc(hafsW(d.h))}</span></span> <span><span class="k" style="color:#3f6b3f">شعبة:</span> <span class="qt qh" style="color:#000">${paintDiff(hafsW(d.s),d.colors?.s)}</span></span></div>`+
+    '<div style="line-height:1.9">• '+esc(d.d.join(' '))+'</div>';
+  panel.shareText=`وجه الخلاف: حفص «${d.h}» — شعبة «${d.s}»\n`+d.d.join('\n');
   return f;
 }
 function openDiff(s){

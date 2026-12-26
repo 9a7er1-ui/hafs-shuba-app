@@ -20,6 +20,10 @@ for f in [x for x in('index.html','new.html') if os.path.exists(x)]:
     ok('snapDraw' in h and 'sTspd' in h and 'makeBadge' in h,n+'التقليب بالصورة وسرعاته وعلامة الحزب')
     ok('#top{background:var(--ui);' in h and '#bot{background:color-mix(in srgb,var(--ui) 32%' in h and '#8fc39a' in h,n+'الرأس غير شفاف والشريط السفلي شبه شفاف ووضوح الليلي')
     ok(all(x in h for x in('backupData','restoreData','gesturestart','openDiff','loadRoots')),n+'النسخ الاحتياطي والفروق والبحث بالجذر ومنع التكبير')
+    ok(all(t in h for t in ("if(dotc)", "s.classList.add('d-'+d.c)", "esc(hafsW(d.h))", "paintDiff(hafsW(d.s),d.colors?.s)")) and 'paintDiff(hafsW(d.h)' not in h,n+'لون الكلمة ونقطة السطر وتلوين شعبة وحدها في المقارنة')
+D=J('diffs.json')
+ok(len(D)==654 and all(len(d['d'])==1 and d['d'][0].startswith('قرأ حفص ') and 'وقرأ شعبة ' in d['d'][0] for d in D.values()),'شرح موحد لكل موضع')
+ok(all(not d['colors'].get('h') and d['colors']['s'] and set(d['colors']['s'].values())<=set('himwn') for d in D.values()) and D['2:85:48']['colors']['s']=={'0':'h'},'ألوان الجدول المحرر والياء في البقرة ٨٥')
 if os.path.exists('new.html'):
     h=open('new.html',encoding='utf8').read()
     ok('offDownload' in h and 'qcf4p/p' in h and 'mukhtasar/' in h,'new.html: بدون إنترنت وخط تبيان والمختصر')

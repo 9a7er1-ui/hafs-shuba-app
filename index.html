@@ -550,7 +550,7 @@ async function init(){
       .map(f=>fetch(f).then(r=>{if(!r.ok)throw new Error(f);return r.json()})));
   }catch(e){$('msg').textContent='تعذّر تحميل: '+e.message;return}
   loadMy();
-  try{const r=await fetch('diffs.json');if(r.ok)DIFFS=await r.json()}catch(e){}
+  try{const r=await fetch('diffs.json?v=0c2cd767');if(r.ok)DIFFS=await r.json()}catch(e){}
   try{const r=await fetch('quarters.json');if(r.ok)QUARTERS=await r.json()}catch(e){}
   try{document.fonts.load('20px "KFGQPC Hafs"').catch(()=>{})}catch(e){}
   try{await loadFont('bsml',FONT_BASE.replace('QPC2/','QPC1/')+'QPC1BSML.ttf')}catch(e){}

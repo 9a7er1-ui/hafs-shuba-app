@@ -23,6 +23,12 @@ async function pageFirst(req){
 }
 async function revalidate(req){
   const m=await fromOff(req);
+  if(m && new URL(req.url).pathname.endsWith('/diffs.json') && new URL(req.url).searchParams.has('v')){
+    const c=await caches.open(OFF),exact=await c.match(req);
+    if(exact)return exact;
+    try{const fresh=await fetch(req);if(fresh.ok){await c.put(req,fresh.clone());return fresh}}catch(e){}
+    return m;
+  }
   if(!m)return fetch(req);
   fetch(req).then(async r=>{if(r&&r.ok){const c=await caches.open(OFF);c.put(req,r.clone())}}).catch(()=>{});
   return m;

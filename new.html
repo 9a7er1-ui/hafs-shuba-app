@@ -80,12 +80,14 @@ body.clk #page .bar{padding-top:1.75em}
 /* بعض حروف خط المصحف تمتد خارج حدود كلمتها (كألف «مَّا»)، فإذا مُدّت الكلمة قُصّ الزائد؛
    نوسّع مساحة رسم الكلمة دون أن يتغير موضعها أو المسافات بين الكلمات */
 .line .w{padding:0 .32em;margin:0 -.32em;background-clip:content-box}
-/* يبقى هامش الرسم خارج التظليل، ونصف قطر الزاوية الداخلية .15em */
-.w{cursor:pointer;border-radius:.47em / .15em;line-height:1}
-.w.sel{background-color:var(--sel)!important}
+/* نمدّ التظليل يمينًا بمقدار ٠٫٠٨ من حجم الخط دون تغيير مساحة الرسم أو اللمس. */
+.w{cursor:pointer;line-height:1}
+.w.sel,.w[class*="hl-"]{position:relative;isolation:isolate}
+.w.sel::before,.w[class*="hl-"]::before{content:"";position:absolute;pointer-events:none;z-index:-1;inset:0 .24em 0 .32em;border-radius:.15em;background-color:var(--word-shade)}
+.w.sel{--word-shade:var(--sel)!important}
 .w.d-h{color:var(--c-h)}.w.d-i{color:var(--c-i)}.w.d-m{color:var(--c-m)}.w.d-w{color:var(--c-w)}.w.d-n{color:var(--c-n)}
 body.nodiff .w[class*="d-"]{color:inherit}body.nodiff .dot{display:none}
-.w.hl-y{background-color:var(--hl-y)}.w.hl-g{background-color:var(--hl-g)}.w.hl-b{background-color:var(--hl-b)}.w.hl-p{background-color:var(--hl-p)}.w.hl-o{background-color:var(--hl-o)}
+.w.hl-y{--word-shade:var(--hl-y)}.w.hl-g{--word-shade:var(--hl-g)}.w.hl-b{--word-shade:var(--hl-b)}.w.hl-p{--word-shade:var(--hl-p)}.w.hl-o{--word-shade:var(--hl-o)}
 .num{color:var(--ink)!important;position:relative;z-index:0}
 .num .mkf{position:absolute;left:0;top:0;z-index:-1;pointer-events:none;max-width:none}
 .ar{width:1em;height:1em;vertical-align:-.15em;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;margin:0 .15em}
@@ -1719,11 +1721,11 @@ function snapDraw(el){
   });
   /* ٢) تظليل الكلمات (داخل مساحة النص فقط كما في الصفحة) */
   const words=[...lines.querySelectorAll('.w')],css=new Map(words.map(w=>[w,getComputedStyle(w)]));
-  words.forEach(w=>{const cs=css.get(w);if(clear(cs.backgroundColor))return;
+  words.forEach(w=>{const cs=css.get(w),shade=cs.getPropertyValue('--word-shade').trim();if(!shade)return;
     const r=w.getBoundingClientRect(),s=w.offsetWidth?r.width/w.offsetWidth:1;
-    const pl=parseFloat(cs.paddingLeft)*s,pR=parseFloat(cs.paddingRight)*s,rad=(parseFloat(cs.borderTopLeftRadius.split(" ").pop())||0);
+    const layer=getComputedStyle(w,'::before'),pl=parseFloat(layer.left)*s,pR=parseFloat(layer.right)*s,rad=parseFloat(layer.borderTopLeftRadius)||0;
     const bx=r.left+pl,bw=r.width-pl-pR;if(bw<=0)return;
-    x.fillStyle=cs.backgroundColor;x.beginPath();if(x.roundRect)x.roundRect(bx,r.top,bw,r.height,rad);else x.rect(bx,r.top,bw,r.height);x.fill()});
+    x.fillStyle=shade;x.beginPath();if(x.roundRect)x.roundRect(bx,r.top,bw,r.height,rad);else x.rect(bx,r.top,bw,r.height);x.fill()});
   /* ٣) أوساط رموز الآيات الملونة، ثم نقاط الخلاف */
   lines.querySelectorAll('.mkf').forEach(im=>{if(!im.naturalWidth)return;const r=im.getBoundingClientRect();x.drawImage(im,r.left,r.top,r.width,r.height)});
   lines.querySelectorAll('.dot').forEach(d=>{const r=d.getBoundingClientRect();if(!r.width)return;const cs=getComputedStyle(d);
